@@ -10,6 +10,22 @@ An end-to-end machine learning project for diagnosing industrial machine failure
 
 Developed as an undergraduate Machine Learning module project, BSc (Hons) in Mechatronic Engineering, General Sir John Kotelawala Defence University (KDU).
 
+## Application Screenshots
+
+The Flask HMI accepts machine operating parameters and presents the model's predicted diagnostic status with a color-coded failure chart.
+
+### Heat dissipation failure (HDF)
+
+![Predictive maintenance dashboard showing a heat dissipation failure prediction](docs/screenshots/heat-dissipation-failure.jpeg)
+
+*Example of the HMI displaying a heat dissipation failure prediction for an operating record with six input features.*
+
+| Power failure (PWF) | Overstrain failure (OSF) |
+|:---:|:---:|
+| ![Dashboard showing a power failure prediction](docs/screenshots/power-failure.jpeg) | ![Dashboard showing an overstrain failure prediction](docs/screenshots/overstrain-failure.jpeg) |
+
+The screenshots illustrate the application's diagnostic outputs; they are not a substitute for statistical model evaluation.
+
 ## Project Overview
 
 Unplanned machine downtime makes early fault diagnosis an important part of industrial maintenance. This project investigates how machine learning can identify failure categories from machine type, temperatures, rotational speed, torque and tool wear.
@@ -235,7 +251,11 @@ predictive-maintenance-ml/
 │   ├── model_comparison_results.csv
 │   └── tuned_model_results.csv
 ├── docs/
-│   └── multiclass_confusion_matrix.png
+│   ├── multiclass_confusion_matrix.png
+│   └── screenshots/
+│       ├── heat-dissipation-failure.jpeg
+│       ├── power-failure.jpeg
+│       └── overstrain-failure.jpeg
 ├── templates/
 │   └── index.html
 └── static/
