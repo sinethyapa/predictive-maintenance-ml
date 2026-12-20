@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Predictive Maintenance System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<div id="loading-overlay" class="loading-overlay" style="display: none;">
+    <div class="loader-ring"></div>
+    <div id="loader-text" class="loader-text">ANALYZING TELEMETRY...</div>
+</div>
+
+<div class="dashboard-container">
+
+    <h1 class="dashboard-title">PREDICTIVE MAINTENANCE SYSTEM</h1>
+
+    <div class="dashboard-content">
+
+        <div class="input-section">
+            <form id="diagnostic-form" action="/predict" method="POST">
+                <div class="input-group">
+                    <label>Machine Type</label>
+                    <select name="type" required>
+                        <option value="L" {% if form_data and form_data.get('type') == 'L' %}selected{% endif %}>L (Low)</option>
+                        <option value="M" {% if form_data and form_data.get('type') == 'M' %}selected{% endif %}>M (Medium)</option>
+                        <option value="H" {% if form_data and form_data.get('type') == 'H' %}selected{% endif %}>H (High)</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Air Temperature [K]</label>
+                    <input type="number" step="any" name="air_temp" value="{{ form_data.get('air_temp', '') if form_data else '' }}" required>
+                </div>
+                <div class="input-group">
+                    <label>Process Temperature [K]</label>
+                    <input type="number" step="any" name="process_temp" value="{{ form_data.get('process_temp', '') if form_data else '' }}" required>
+                </div>
+                <div class="input-group">
+                    <label>Rotational Speed [rpm]</label>
+                    <input type="number" name="rot_speed" value="{{ form_data.get('rot_speed', '') if form_data else '' }}" required>
+                </div>
+                <div class="input-group">
+                    <label>Torque [Nm]</label>
+                    <input type="number" step="any" name="torque" value="{{ form_data.get('torque', '') if form_data else '' }}" required>
+                </div>
+                <div class="input-group">
+                    <label>Tool Wear [min]</label>
+                    <input type="number" name="tool_wear" value="{{ form_data.get('tool_wear', '') if form_data else '' }}" required>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn-submit">RUN DIAGNOSTIC</button>
+                    <a href="/" id="reset-btn" class="btn-reset">RESET ALL</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="output-section">
+            {% if prediction %}
+            <div class="results animated-fade-in">
+                <div class="status-banner {% if prediction['Machine Failure'] == 'Failure Detected' or prediction['TWF'] == 1 or prediction['HDF'] == 1 or prediction['PWF'] == 1 or prediction['OSF'] == 1 or prediction['RNF'] == 1 or prediction['Unclassified'] == 1 %}status-fail{% else %}status-pass{% endif %}">
+                    STATUS: {{ prediction["Machine Failure"] | upper }}
+                </div>
+
+                <div class="chart-wrapper">
+                    <canvas id="errorPieChart"></canvas>
+                </div>
+            </div>
+
+            <script>
+                const ctx = document.getElementById('errorPieChart').getContext('2d');
+
+                const twf = {{ prediction["TWF"] | default(0) }};
+                const hdf = {{ prediction["HDF"] | default(0) }};
+                const pwf = {{ prediction["PWF"] | default(0) }};
+                const osf = {{ prediction["OSF"] | default(0) }};
+                const rnf = {{ prediction["RNF"] | default(0) }};
+                const unclassified = {{ prediction["Unclassified"] | default(0) }};
+
+                let chartLabels = [];
+                let chartData = [];
+                let chartColors = [];
+
+                if (twf === 0 && hdf === 0 && pwf === 0 && osf === 0 && rnf === 0 && unclassified === 0) {
+                    chartLabels = ['SYSTEM NOMINAL'];
+                    chartData = [1];
+                    chartColors = ['#00ff66'];
+                } else {
+                    if (twf === 1) { chartLabels.push('Tool Wear Failure (TWF)'); chartData.push(1); chartColors.push('#ff3355'); }
+                    if (hdf === 1) { chartLabels.push('Heat Dissipation (HDF)'); chartData.push(1); chartColors.push('#ff9900'); }
+                    if (pwf === 1) { chartLabels.push('Power Failure (PWF)'); chartData.push(1); chartColors.push('#ffff00'); }
+                    if (osf === 1) { chartLabels.push('Overstrain Failure (OSF)'); chartData.push(1); chartColors.push('#00e5ff'); }
+                    if (rnf === 1) { chartLabels.push('Random Failure (RNF)'); chartData.push(1); chartColors.push('#9933ff'); }
+                    if (unclassified === 1) { chartLabels.push('General Machine Failure'); chartData.push(1); chartColors.push('#ff0033'); }
+                }
+
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: chartLabels,
+                        datasets: [{
+                            data: chartData,
+                            backgroundColor: chartColors,
+                            borderWidth: 2,
+                            borderColor: '#121212',
+                            hoverOffset: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: {
+                            animateRotate: true,
+                            animateScale: true,
+                            duration: 1000,
+                            easing: 'easeOutQuart'
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    color: '#ffffff',
+                                    font: { family: 'Share Tech Mono', size: 13 },
+                                    padding: 15
+                                }
+                            }
+                        }
+                    }
+                });
+            </script>
+            {% else %}
+            <div class="placeholder-state">
+                <p>AWAITING TELEMETRY INPUT...</p>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const overlay = document.getElementById('loading-overlay');
+    const loaderText = document.getElementById('loader-text');
+
+    // 1. Run Diagnostic Submission Animation (1 Second)
+    document.getElementById('diagnostic-form').addEventListener('submit', function(event) {
+        event.preventDefault();
+
+        loaderText.textContent = "ANALYZING TELEMETRY...";
+        overlay.style.display = 'flex';
+
+        setTimeout(() => {
+            this.submit();
+        }, 1000);
+    });
+
+    // 2. Reset Button Intercept Animation (1 Second)
+    document.getElementById('reset-btn').addEventListener('click', function(event) {
+        event.preventDefault();
+        const targetUrl = this.getAttribute('href');
+
+        loaderText.textContent = "RESETTING SYSTEM...";
+        overlay.style.display = 'flex';
+
+        setTimeout(() => {
+            window.location.href = targetUrl;
+        }, 1000);
+    });
+</script>
+
+</body>
+</html>
